@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinboard - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tomorrow:wght@900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tomorrow:wght@900&display=swap');
+        body {
+            font-family: 'Tahoma', 'Arial', sans-serif;
+            background: #008080;
+        }
+        .win-panel {
+            background-color: #C0C0C0;
+            border-top: 2px solid #FFFFFF;
+            border-left: 2px solid #FFFFFF;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .win-header {
+            font-family: 'Tomorrow', sans-serif;
+            font-weight: 900;
+            font-size: 3rem;
+            color: red;
+            text-align: center;
+            padding: 0.5rem 0;
+            text-shadow: 2px 2px 0 #fff, 4px 4px 0 #000;
+        }
+        .win-button {
+            background-color: #C0C0C0;
+            border-top: 2px solid #FFFFFF;
+            border-left: 2px solid #FFFFFF;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+        }
+        .win-button:active {
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #FFFFFF;
+            border-bottom: 2px solid #FFFFFF;
+        }
+        .win-input {
+            background-color: #FFFFFF;
+            border: 2px inset #FFFFFF;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.5) inset;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen">
+    <div class="win-panel p-6 w-full max-w-sm">
+        <h1 class="win-header mb-4">Pinboard</h1>
+
+        <!-- Login Form -->
+        <div id="login-view">
+            <h2 class="text-xl font-bold mb-4 text-center">Login</h2>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="login-username" class="block mb-1">Username#Number</label>
+                    <input type="text" id="login-username" class="win-input p-2 w-full" placeholder="e.g. YourName#1234" required>
+                </div>
+                <div class="mb-4">
+                    <label for="login-password" class="block mb-1">Password</label>
+                    <input type="password" id="login-password" class="win-input p-2 w-full" required>
+                </div>
+                <button type="submit" class="win-button w-full py-2 font-bold">Login</button>
+            </form>
+            <p id="login-error" class="text-red-600 text-sm mt-2 text-center"></p>
+            <p class="mt-4 text-center text-sm">
+                Don't have an account? <a href="#" id="show-signup" class="text-blue-700 underline">Sign Up</a>
+            </p>
+        </div>
+
+        <!-- Sign Up Form -->
+        <div id="signup-view" class="hidden">
+            <h2 class="text-xl font-bold mb-4 text-center">Sign Up</h2>
+            <form id="signup-form">
+                <div class="mb-4">
+                    <label for="signup-username" class="block mb-1">Username</label>
+                    <input type="text" id="signup-username" class="win-input p-2 w-full" required>
+                </div>
+                <div class="mb-4">
+                    <label for="signup-password" class="block mb-1">Password</label>
+                    <input type="password" id="signup-password" class="win-input p-2 w-full" required>
+                </div>
+                <button type="submit" class="win-button w-full py-2 font-bold">Create Account</button>
+            </form>
+            <p id="signup-error" class="text-red-600 text-sm mt-2 text-center"></p>
+            <p class="mt-4 text-center text-sm">
+                Already have an account? <a href="#" id="show-login" class="text-blue-700 underline">Login</a>
+            </p>
+        </div>
+        
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const loginView = document.getElementById('login-view');
+        const signupView = document.getElementById('signup-view');
+        const showSignupBtn = document.getElementById('show-signup');
+        const showLoginBtn = document.getElementById('show-login');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const loginError = document.getElementById('login-error');
+        const signupError = document.getElementById('signup-error');
+
+        // --- View Switching ---
+        showSignupBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginView.classList.add('hidden');
+            signupView.classList.remove('hidden');
+            loginError.textContent = '';
+        });
+
+        showLoginBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            signupView.classList.add('hidden');
+            loginView.classList.remove('hidden');
+            signupError.textContent = '';
+        });
+
+        // --- Form Logic ---
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loginError.textContent = '';
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    window.location.href = `pinboard.html?id=${result.id}`;
+                } else {
+                    loginError.textContent = result.error || 'Login failed.';
+                }
+            } catch (err) {
+                loginError.textContent = 'Server error. Please try again.';
+            }
+        });
+
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            signupError.textContent = '';
+            const username = document.getElementById('signup-username').value.trim();
+            const password = document.getElementById('signup-password').value;
+
+            if (username.length < 3) {
+                signupError.textContent = "Username must be at least 3 characters.";
+                return;
+            }
+            if (username.includes('#')) {
+                signupError.textContent = "Username cannot contain the '#' character.";
+                return;
+            }
+
+            // Keep trying to generate a unique username
+            let fullUsername;
+            let isUnique = false;
+            while (!isUnique) {
+                const number = Math.floor(1000 + Math.random() * 9000);
+                fullUsername = `${username}#${number}`;
+                
+                // This is a simplified check. A robust solution would check the DB on the server.
+                // For this prototype, we assume the random number is unique enough.
+                isUnique = true; 
+            }
+
+
+            try {
+                const response = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: fullUsername, password })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    // Directly redirect to the app after signup
+                    window.location.href = `pinboard.html?id=${result.id}`;
+                } else {
+                    signupError.textContent = result.error || 'Signup failed.';
+                }
+            } catch (err) {
+                signupError.textContent = 'Server error. Please try again.';
+            }
+        });
+    </script>
+</body>
+</html>
+

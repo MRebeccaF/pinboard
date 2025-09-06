@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tomorrow:wght@300;400;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tomorrow:wght@300;400;900&display=swap');
+
+        :root {
+            --light-bg: #008080;
+            --light-panel: #C0C0C0;
+            --light-border-highlight: #FFFFFF;
+            --light-border-shadow: #404040;
+            --light-text: #000000;
+            --light-header-color: red;
+            --light-header-shadow1: #fff;
+            --light-header-shadow2: #000;
+            --light-accent: #000080;
+
+            --dark-bg: #23272a;
+            --dark-panel: #2c2f33;
+            --dark-border-highlight: #424549;
+            --dark-border-shadow: #1a1c1e;
+            --dark-text: #dcddde;
+            --dark-header-color: #7289da;
+            --dark-header-shadow1: #23272a;
+            --dark-header-shadow2: #000;
+            --dark-accent: #7289da;
+        }
+
+        body {
+            font-family: 'Tahoma', 'Arial', sans-serif;
+            background: var(--light-bg);
+            color: var(--light-text);
+            overflow: hidden;
+        }
+        .win-panel {
+            background-color: var(--light-panel);
+            border-top: 2px solid var(--light-border-highlight);
+            border-left: 2px solid var(--light-border-highlight);
+            border-right: 2px solid var(--light-border-shadow);
+            border-bottom: 2px solid var(--light-border-shadow);
+            box-shadow: 1px 1px 0 1px #000;
+        }
+        .win-inset {
+            background-color: var(--light-border-highlight);
+            border-top: 2px solid var(--light-border-shadow);
+            border-left: 2px solid var(--light-border-shadow);
+            border-right: 2px solid var(--light-border-highlight);
+            border-bottom: 2px solid var(--light-border-highlight);
+        }
+        .win-header-text {
+            font-family: 'Tomorrow', sans-serif;
+            font-weight: 900;
+            font-size: 2rem;
+            color: var(--light-header-color);
+            text-shadow: 1px 1px 0 var(--light-header-shadow1), 2px 2px 0 var(--light-header-shadow2);
+        }
+        .win-button {
+            background-color: var(--light-panel);
+            border-top: 2px solid var(--light-border-highlight);
+            border-left: 2px solid var(--light-border-highlight);
+            border-right: 2px solid var(--light-border-shadow);
+            border-bottom: 2px solid var(--light-border-shadow);
+            box-shadow: 1px 1px 0 1px #000;
+        }
+        .win-button:active {
+            border-top: 2px solid var(--light-border-shadow);
+            border-left: 2px solid var(--light-border-shadow);
+            border-right: 2px solid var(--light-border-highlight);
+            border-bottom: 2px solid var(--light-border-highlight);
+            box-shadow: none;
+            transform: translate(1px, 1px);
+        }
+        .win-title-bar {
+            background: linear-gradient(to right, var(--light-accent), #a0a0ff);
+            color: white;
+            padding: 2px 4px;
+            font-weight: bold;
+            text-shadow: 1px 1px #000;
+        }
+        .pinboard-canvas {
+            background-color: #D2B48C; /* Tan color */
+            position: relative;
+            min-height: 100%;
+        }
+        .sticky-note {
+            box-shadow: 5px 5px 7px rgba(33,33,33,.7);
+            min-width: 200px;
+            min-height: 150px;
+            max-width: 250px;
+            padding: 20px;
+            padding-top: 35px; /* space for pin */
+            cursor: move;
+            position: absolute; /* Changed from relative to absolute */
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            font-size: 16px;
+        }
+        .context-menu {
+            position: fixed;
+            z-index: 1000;
+            width: 150px;
+            background: var(--light-panel);
+            border-top: 2px solid var(--light-border-highlight);
+            border-left: 2px solid var(--light-border-highlight);
+            border-right: 2px solid var(--light-border-shadow);
+            border-bottom: 2px solid var(--light-border-shadow);
+        }
+        .context-menu-item {
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        .context-menu-item:hover {
+            background: var(--light-accent);
+            color: white;
+        }
+        .pin {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background-color: red;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+        .pin::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: 8px;
+            height: 8px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+        }
+
+        /* Dark Mode */
+        body.dark-mode {
+            background: var(--dark-bg);
+            color: var(--dark-text);
+        }
+        .dark-mode .win-panel, .dark-mode .context-menu {
+            background-color: var(--dark-panel);
+            border-top-color: var(--dark-border-highlight);
+            border-left-color: var(--dark-border-highlight);
+            border-right-color: var(--dark-border-shadow);
+            border-bottom-color: var(--dark-border-shadow);
+        }
+        .dark-mode .win-inset {
+            background-color: var(--dark-bg);
+            border-top-color: var(--dark-border-shadow);
+            border-left-color: var(--dark-border-shadow);
+            border-right-color: var(--dark-border-highlight);
+            border-bottom-color: var(--dark-border-highlight);
+        }
+        .dark-mode .win-header-text {
+            color: var(--dark-header-color);
+            text-shadow: 1px 1px 0 var(--dark-header-shadow1), 2px 2px 0 var(--dark-header-shadow2);
+        }
+        .dark-mode .win-button {
+             background-color: var(--dark-panel);
+        }
+        .dark-mode .win-title-bar {
+             background: linear-gradient(to right, var(--dark-accent), #4e5a8e);
+        }
+        .dark-mode .pinboard-canvas {
+            background-color: #3a342a;
+        }
+        .dark-mode .context-menu-item:hover {
+            background: var(--dark-accent);
+        }
+    </style>
+</head>
+<body class="m-2">
+
+    <div class="flex h-[calc(100vh-1rem)] w-full win-panel p-2 gap-2">
+        <!-- Sidebar -->
+        <div class="flex flex-col w-64 space-y-2">
+            <!-- Title Panel -->
+            <div class="win-panel p-1 text-center">
+                <h1 class="win-header-text">Pinboard</h1>
+            </div>
+
+            <!-- User Info Panel -->
+            <div id="user-profile-panel" class="win-panel p-2 flex items-center gap-2 relative">
+                <img id="user-pfp" src="https://placehold.co/40x40/c0c0c0/000000?text=?" alt="pfp" class="win-inset p-0.5 w-12 h-12 cursor-pointer" />
+                <div class="truncate">
+                    <span id="display-username" class="font-bold text-sm">Loading...</span>
+                </div>
+            </div>
+
+            <!-- Add Friend Panel -->
+            <div class="win-panel p-2">
+                <p class="font-bold mb-1">Add Friend</p>
+                <form id="add-friend-form">
+                    <input id="add-friend-input" type="text" placeholder="Username#1234" class="win-inset p-1 w-full" />
+                </form>
+                 <div id="search-results" class="mt-1 max-h-24 overflow-y-auto"></div>
+            </div>
+
+            <!-- Friend Requests Panel -->
+            <div class="win-panel p-2 flex-grow min-h-0 flex flex-col">
+                <p class="font-bold mb-1 flex-shrink-0">Pending Requests</p>
+                <div id="friend-requests-list" class="win-inset p-1 flex-grow overflow-y-auto">
+                    <!-- Friend requests will be populated here -->
+                </div>
+            </div>
+
+            <!-- Friends List Panel -->
+            <div class="win-panel p-2 flex-grow min-h-0 flex flex-col">
+                <p class="font-bold mb-1 flex-shrink-0">Friends</p>
+                <div id="friends-list" class="win-inset p-1 flex-grow overflow-y-auto">
+                     <!-- Friends will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Buttons -->
+            <button id="toggle-theme-btn" class="win-button py-1 font-bold">Toggle Theme</button>
+            <button id="logout-btn" class="win-button py-1 font-bold">Logout</button>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div id="chat-area" class="flex-1 flex flex-col win-panel hidden">
+             <!-- Chat Header -->
+             <div id="chat-header" class="win-title-bar flex items-center justify-between p-1 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <img id="chat-pfp" src="https://placehold.co/24x24/c0c0c0/000000?text=?" class="win-inset p-0.5 w-7 h-7" />
+                    <span id="chat-friend-name" class="font-bold text-white"></span>
+                </div>
+                <div class="relative">
+                     <button id="chat-menu-btn" class="win-button px-2">...</button>
+                     <div id="chat-dropdown" class="absolute right-0 mt-1 context-menu hidden">
+                        <div id="view-pinned-btn" class="context-menu-item">Pinned Messages</div>
+                     </div>
+                </div>
+            </div>
+
+            <!-- Chat Canvas -->
+            <div id="chat-canvas-wrapper" class="flex-1 win-inset p-2 overflow-y-auto relative">
+                 <div class="pinboard-canvas"></div>
+            </div>
+
+             <!-- Pinned View Header -->
+             <div id="pinned-view-header" class="win-title-bar p-1 flex-shrink-0 justify-between items-center hidden">
+                <span class="font-bold text-white">Pinned Messages</span>
+                <button id="back-to-chat-btn" class="win-button px-2">Back to Chat</button>
+             </div>
+
+            <!-- Message Input -->
+            <div class="flex-shrink-0 p-2">
+                <form id="message-form" class="flex gap-2">
+                    <input id="message-input" type="text" placeholder="Type a note..." class="win-inset p-2 flex-1" autocomplete="off" />
+                    <button type="submit" class="win-button px-4 font-bold">Send</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="flex-1 win-inset flex items-center justify-center p-4">
+            <p class="text-xl">Select a friend to start pinning!</p>
+        </div>
+    </div>
+
+    <!-- PFP Context Menu -->
+    <div id="pfp-context-menu" class="context-menu hidden">
+        <div id="change-pfp-btn" class="context-menu-item">Change Picture</div>
+        <div id="remove-pfp-btn" class="context-menu-item">Remove Picture</div>
+    </div>
+    <input type="file" id="pfp-upload-input" class="hidden" accept="image/*">
+
+    <!-- Sticky Note Context Menu -->
+    <div id="note-context-menu" class="context-menu hidden">
+        <div id="pin-note-btn" class="context-menu-item">Pin Note</div>
+        <div id="unpin-note-btn" class="context-menu-item">Unpin Note</div>
+    </div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let currentUser = null;
+        let activeChatFriend = null;
+        let isPinnedView = false;
+        let noteColors = ['#ffc', '#cfc', '#ccf', '#fcc', '#cff', '#fcf'];
+        
+        // --- DOM ELEMENTS ---
+        const userPfp = document.getElementById('user-pfp');
+        const displayUsername = document.getElementById('display-username');
+        const addFriendInput = document.getElementById('add-friend-input');
+        const searchResultsContainer = document.getElementById('search-results');
+        const friendRequestsList = document.getElementById('friend-requests-list');
+        const friendsList = document.getElementById('friends-list');
+        const chatArea = document.getElementById('chat-area');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const chatHeader = document.getElementById('chat-header');
+        const chatFriendName = document.getElementById('chat-friend-name');
+        const chatPfp = document.getElementById('chat-pfp');
+        const chatCanvasWrapper = document.getElementById('chat-canvas-wrapper');
+        const pinboardCanvas = chatCanvasWrapper.querySelector('.pinboard-canvas');
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+        
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const userId = params.get('id');
+
+            if (!userId) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            await fetchAndRenderInitialData(userId);
+            setupEventListeners();
+            loadTheme();
+        });
+
+        async function fetchAndRenderInitialData(userId) {
+            try {
+                const response = await fetch(`/api/users/${userId}`);
+                if (!response.ok) throw new Error('Failed to fetch user data');
+                const data = await response.json();
+
+                currentUser = data.user;
+                renderUserProfile(data.user);
+                renderFriends(data.friends);
+                renderFriendRequests(data.requests);
+
+            } catch (error) {
+                console.error("Initialization Error:", error);
+                // Optionally redirect to login if user data fails to load
+                // window.location.href = 'login.html';
+            }
+        }
+        
+        // --- UI RENDERING ---
+        function renderUserProfile(user) {
+            displayUsername.textContent = user.username;
+            userPfp.src = user.pfp || `https://placehold.co/40x40/c0c0c0/000000?text=${user.username.charAt(0)}`;
+        }
+
+        function renderFriends(friends) {
+            friendsList.innerHTML = '';
+            if (friends.length === 0) {
+                 friendsList.innerHTML = `<div class="p-1 text-xs text-gray-500">No friends yet.</div>`;
+                 return;
+            }
+            friends.forEach(friend => {
+                const friendEl = document.createElement('div');
+                friendEl.className = 'p-1 flex items-center gap-2 cursor-pointer hover:bg-gray-400';
+                friendEl.dataset.friendId = friend.id;
+                friendEl.dataset.friendName = friend.username;
+                friendEl.dataset.friendPfp = friend.pfp || `https://placehold.co/24x24/c0c0c0/000000?text=${friend.username.charAt(0)}`;
+                friendEl.innerHTML = `
+                    <img src="${friendEl.dataset.friendPfp}" class="w-6 h-6 win-inset p-0.5" />
+                    <span class="text-sm">${friend.username}</span>
+                `;
+                friendEl.addEventListener('click', () => startChat(friend));
+                friendsList.appendChild(friendEl);
+            });
+        }
+
+        function renderFriendRequests(requests) {
+            friendRequestsList.innerHTML = '';
+            if (requests.length === 0) {
+                 friendRequestsList.innerHTML = `<div class="p-1 text-xs text-gray-500">No new requests.</div>`;
+                 return;
+            }
+            requests.forEach(req => {
+                const reqEl = document.createElement('div');
+                reqEl.className = 'p-1 text-sm flex justify-between items-center';
+                reqEl.innerHTML = `
+                    <span>${req.username}</span>
+                    <div>
+                        <button class="win-button px-1 text-xs accept-btn" data-sender-id="${req.id}">✔️</button>
+                        <button class="win-button px-1 text-xs reject-btn" data-sender-id="${req.id}">❌</button>
+                    </div>
+                `;
+                friendRequestsList.appendChild(reqEl);
+            });
+        }
+        
+        function createStickyNote(message) {
+            const note = document.createElement('div');
+            note.className = 'sticky-note';
+            note.dataset.messageId = message.id;
+
+            const isSentByCurrentUser = message.sender_id === currentUser.id;
+            
+            note.style.background = noteColors[message.id % noteColors.length];
+            note.style.transform = `rotate(${Math.random() * 8 - 4}deg)`;
+            
+            // Positioning logic
+            const sideOffset = '10%';
+            const randomOffset = `${Math.random() * 20 - 10}px`;
+            if (isSentByCurrentUser) {
+                note.style.right = `calc(${sideOffset} + ${randomOffset})`;
+            } else {
+                note.style.left = `calc(${sideOffset} + ${randomOffset})`;
+            }
+            note.style.top = `${pinboardCanvas.children.length * 100}px`; // Simple stacking
+            
+            const senderName = isSentByCurrentUser ? currentUser.username : activeChatFriend.username;
+            const time = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            note.innerHTML = `
+                <div class="absolute top-2 left-2 text-xs font-sans">${senderName}</div>
+                <div class="absolute top-2 right-2 text-xs font-sans">${time}</div>
+                ${message.pinned ? '<div class="pin"></div>' : ''}
+                <p class="font-sans break-words">${message.text}</p>
+            `;
+            
+            makeDraggable(note);
+            note.addEventListener('contextmenu', showNoteContextMenu);
+            return note;
+        }
+
+        // --- CHAT LOGIC ---
+        async function startChat(friend) {
+            activeChatFriend = friend;
+            isPinnedView = false;
+            
+            welcomeScreen.classList.add('hidden');
+            chatArea.classList.remove('hidden');
+
+            chatFriendName.textContent = friend.username;
+            chatPfp.src = friend.pfp || `https://placehold.co/24x24/c0c0c0/000000?text=${friend.username.charAt(0)}`;
+            
+            await renderMessages();
+        }
+        
+        async function renderMessages() {
+            pinboardCanvas.innerHTML = '';
+            if (!activeChatFriend) return;
+
+            try {
+                const res = await fetch(`/api/messages/${currentUser.id}/${activeChatFriend.id}`);
+                const messages = await res.json();
+                
+                const messagesToRender = isPinnedView ? messages.filter(m => m.pinned) : messages;
+
+                messagesToRender.forEach(msg => {
+                    const note = createStickyNote(msg);
+                    pinboardCanvas.appendChild(note);
+                });
+                chatCanvasWrapper.scrollTop = chatCanvasWrapper.scrollHeight;
+            } catch (error) {
+                console.error("Error fetching messages:", error);
+            }
+        }
+        
+        // --- EVENT LISTENERS & HANDLERS ---
+        function setupEventListeners() {
+            // Logout
+            document.getElementById('logout-btn').addEventListener('click', () => window.location.href = 'login.html');
+
+            // Theme Toggle
+            document.getElementById('toggle-theme-btn').addEventListener('click', toggleTheme);
+            
+            // PFP Management
+            userPfp.addEventListener('contextmenu', showPfpContextMenu);
+            document.getElementById('change-pfp-btn').addEventListener('click', () => document.getElementById('pfp-upload-input').click());
+            document.getElementById('remove-pfp-btn').addEventListener('click', handlePfpRemove);
+            document.getElementById('pfp-upload-input').addEventListener('change', handlePfpUpload);
+
+            // Friend Search & Request
+            document.getElementById('add-friend-form').addEventListener('submit', e => e.preventDefault());
+            addFriendInput.addEventListener('keyup', handleFriendSearch);
+            searchResultsContainer.addEventListener('click', handleSendFriendRequest);
+            friendRequestsList.addEventListener('click', handleFriendRequestResponse);
+
+            // Chat Menu
+            document.getElementById('chat-menu-btn').addEventListener('click', () => document.getElementById('chat-dropdown').classList.toggle('hidden'));
+            document.getElementById('view-pinned-btn').addEventListener('click', viewPinnedMessages);
+            document.getElementById('back-to-chat-btn').addEventListener('click', hidePinnedMessages);
+
+            // Message Sending
+            messageForm.addEventListener('submit', handleSendMessage);
+            
+            // Global click to hide menus
+            document.addEventListener('click', hideAllContextMenus);
+        }
+        
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text || !activeChatFriend) return;
+
+            try {
+                const res = await fetch('/api/messages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sender_id: currentUser.id, receiver_id: activeChatFriend.id, text })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    const newMessage = { id: result.messageId, sender_id: currentUser.id, receiver_id: activeChatFriend.id, text, timestamp: result.timestamp, pinned: 0 };
+                    const note = createStickyNote(newMessage);
+                    pinboardCanvas.appendChild(note);
+                    chatCanvasWrapper.scrollTop = chatCanvasWrapper.scrollHeight;
+                    messageInput.value = '';
+                }
+            } catch (error) {
+                console.error("Error sending message:", error);
+            }
+        }
+
+        async function handleFriendSearch(e) {
+            const query = e.target.value;
+            searchResultsContainer.innerHTML = '';
+            if (query.length < 3) return;
+
+            const res = await fetch(`/api/search?username=${encodeURIComponent(query)}&currentUserId=${currentUser.id}`);
+            const users = await res.json();
+            
+            users.forEach(user => {
+                searchResultsContainer.innerHTML += `
+                    <div class="p-1 text-sm flex justify-between items-center hover:bg-gray-400">
+                        <span>${user.username}</span>
+                        <button class="win-button px-1 text-xs send-req-btn" data-to-id="${user.id}">➕</button>
+                    </div>
+                `;
+            });
+        }
+        
+        async function handleSendFriendRequest(e) {
+            if (!e.target.classList.contains('send-req-btn')) return;
+            const toId = e.target.dataset.toId;
+            const res = await fetch('/api/friends/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fromId: currentUser.id, toId: parseInt(toId) })
+            });
+            const result = await res.json();
+            if (result.success) {
+                e.target.textContent = 'Sent!';
+                e.target.disabled = true;
+            }
+        }
+        
+        async function handleFriendRequestResponse(e) {
+            const isAccept = e.target.classList.contains('accept-btn');
+            const isReject = e.target.classList.contains('reject-btn');
+            if (!isAccept && !isReject) return;
+            
+            const senderId = e.target.dataset.senderId;
+            const status = isAccept ? 'accepted' : 'rejected';
+
+            const res = await fetch('/api/friends/respond', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ actionUserId: currentUser.id, senderId: parseInt(senderId), status })
+            });
+             if (res.ok) {
+                 fetchAndRenderInitialData(currentUser.id); // Refresh everything
+             }
+        }
+
+        function viewPinnedMessages() {
+            isPinnedView = true;
+            document.getElementById('chat-dropdown').classList.add('hidden');
+            chatHeader.classList.add('hidden');
+            document.getElementById('pinned-view-header').classList.remove('hidden');
+            renderMessages();
+        }
+
+        function hidePinnedMessages() {
+            isPinnedView = false;
+            document.getElementById('pinned-view-header').classList.add('hidden');
+            chatHeader.classList.remove('hidden');
+            renderMessages();
+        }
+
+        // --- THEME & PFP & CONTEXT MENUS ---
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+        }
+        function loadTheme() {
+            if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+        }
+
+        function hideAllContextMenus() {
+            document.querySelectorAll('.context-menu').forEach(menu => menu.classList.add('hidden'));
+            document.getElementById('chat-dropdown').classList.add('hidden');
+        }
+
+        function showPfpContextMenu(e) {
+            e.preventDefault();
+            hideAllContextMenus();
+            const menu = document.getElementById('pfp-context-menu');
+            menu.style.left = `${e.clientX}px`;
+            menu.style.top = `${e.clientY}px`;
+            menu.classList.remove('hidden');
+        }
+        
+        async function handlePfpUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+                const pfpDataUrl = reader.result;
+                const res = await fetch(`/api/users/${currentUser.id}/pfp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pfpDataUrl })
+                });
+                if (res.ok) {
+                    userPfp.src = pfpDataUrl;
+                    currentUser.pfp = pfpDataUrl;
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handlePfpRemove() {
+            const res = await fetch(`/api/users/${currentUser.id}/pfp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pfpDataUrl: null })
+            });
+            if (res.ok) {
+                 userPfp.src = `https://placehold.co/40x40/c0c0c0/000000?text=${currentUser.username.charAt(0)}`;
+                 currentUser.pfp = null;
+            }
+        }
+
+        function showNoteContextMenu(e) {
+            e.preventDefault();
+            hideAllContextMenus();
+            const menu = document.getElementById('note-context-menu');
+            const noteEl = e.currentTarget;
+            const messageId = noteEl.dataset.messageId;
+
+            // Check if note is already pinned
+            const hasPin = noteEl.querySelector('.pin');
+            document.getElementById('pin-note-btn').style.display = hasPin ? 'none' : 'block';
+            document.getElementById('unpin-note-btn').style.display = hasPin ? 'block' : 'none';
+            
+            menu.dataset.messageId = messageId;
+            menu.style.left = `${e.clientX}px`;
+            menu.style.top = `${e.clientY}px`;
+            menu.classList.remove('hidden');
+        }
+
+        document.getElementById('note-context-menu').addEventListener('click', async (e) => {
+            const messageId = e.currentTarget.dataset.messageId;
+            const isPinAction = e.target.id === 'pin-note-btn';
+            const isUnpinAction = e.target.id === 'unpin-note-btn';
+            
+            if (!messageId || (!isPinAction && !isUnpinAction)) return;
+            
+            const pinned = isPinAction ? 1 : 0;
+            const res = await fetch(`/api/messages/${messageId}/pin`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pinned })
+            });
+            
+            if (res.ok) {
+                const noteEl = pinboardCanvas.querySelector(`.sticky-note[data-message-id='${messageId}']`);
+                if (pinned) {
+                    if (!noteEl.querySelector('.pin')) noteEl.insertAdjacentHTML('afterbegin', '<div class="pin"></div>');
+                } else {
+                    const pin = noteEl.querySelector('.pin');
+                    if (pin) pin.remove();
+                }
+            }
+        });
+
+
+        // --- DRAGGABLE NOTES UTILITY ---
+        function makeDraggable(element) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            element.onmousedown = dragMouseDown;
+
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+                
+                // Bring to front
+                pinboardCanvas.appendChild(element);
+            }
+
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                element.style.top = (element.offsetTop - pos2) + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+    </script>
+</body>
+</html>
+
